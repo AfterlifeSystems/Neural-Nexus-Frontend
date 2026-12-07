@@ -20,6 +20,7 @@
 // with no voice audio model rather than as a permission failure.
 
 import { isAdminAccount } from '../config/adminAccount.js';
+import { isUnrestrictedSpokenAudioAccount } from '../config/unrestrictedSpokenAudioAccount.js';
 
 const SHARED_AVATAR_ROUTE_PREFIX = '/share';
 
@@ -116,6 +117,9 @@ export function canUseAvatarSpeechInput(avatar, user, { pathname } = {}) {
  * settings Voice panel, rather than reported again on every reply. A standard
  * voice the owner chose lifts that: the avatar speaks with the stock voice.
  *
+ * An account listed in VITE_UNRESTRICTED_SPOKEN_AUDIO_ACCOUNT_EMAILS may hear
+ * every avatar that still has audio to play.
+ *
  * @param {Object|null|undefined} avatar The open avatar.
  * @param {Object|null|undefined} user The signed-in user, if any.
  * @param {Object} [options]
@@ -131,6 +135,12 @@ export function canUseAvatarSpeechPlayback(avatar, user, { pathname } = {}) {
   const owned = isAvatarOwnedByUser(avatar, user);
   const userIsAdmin = isAdminAccount(user);
   const onSharedLink = isSharedAvatarChatPath(pathname);
+
+  // An account listed for unrestricted spoken audio (the free_key account)
+  // may hear every avatar, including another person's public avatar, whose
+  // metadata the API strips. The list grants spoken audio only and no
+  // administrator privilege.
+  if (isUnrestrictedSpokenAudioAccount(user)) return true;
 
   // Owner may hear any avatar they created (clone or standard voice).
   if (user?.id && owned) return true;

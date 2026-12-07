@@ -238,3 +238,40 @@ test('a banned cloned voice silences the avatar only without a standard voice', 
   };
   assert.equal(canUseAvatarSpeechPlayback(cleared, regularUser), false);
 });
+
+const freeKeyUser = { id: 'free-key-1', email: 'Free_Key@neuralnexus.site' };
+const strippedPublicAvatar = { assistant_id: 'someone-elses-public-avatar' };
+
+test('the free_key account hears another person\'s public avatar', () => {
+  assert.equal(
+    canUseAvatarSpeechPlayback(strippedPublicAvatar, freeKeyUser, {
+      pathname: '/chat/someone-elses-public-avatar',
+    }),
+    true
+  );
+});
+
+test('an ordinary signed-in reader is still refused on a stripped public avatar', () => {
+  assert.equal(
+    canUseAvatarSpeechPlayback(strippedPublicAvatar, otherUser, {
+      pathname: '/chat/someone-elses-public-avatar',
+    }),
+    false
+  );
+});
+
+test('the free_key account is refused when the voice is blocked with no standard voice', () => {
+  assert.equal(
+    canUseAvatarSpeechPlayback(
+      { assistant_id: 'blocked', metadata: { voice_model_blocked: true } },
+      freeKeyUser,
+      { pathname: '/chat/blocked' }
+    ),
+    false
+  );
+});
+
+test('the free_key account is not the administrator', async () => {
+  const { isAdminAccount } = await import('../config/adminAccount.js');
+  assert.equal(isAdminAccount(freeKeyUser), false);
+});
