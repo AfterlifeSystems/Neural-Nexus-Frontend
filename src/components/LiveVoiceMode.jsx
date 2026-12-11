@@ -278,6 +278,8 @@ const CAPTION_DOCK_CLASSES =
   'absolute left-0 right-0 max-h-[min(55dvh,28rem)] overflow-y-auto overscroll-contain touch-pan-y pointer-events-auto px-3 sm:px-6 pb-3';
 const CARD_DOCK_CLASSES =
   'absolute left-0 right-0 max-h-[min(60dvh,32rem)] overflow-y-auto overscroll-contain touch-pan-y pointer-events-auto px-3 sm:px-6 pb-3';
+// Space between the composer dock and the voice-learning strip above it.
+const VOICE_NOTICE_GAP = 12;
 const CAPTION_COLUMN_CLASSES = 'mx-auto max-w-3xl flex flex-col gap-3 py-2';
 
 const SwitchToMessagesIcon = () => (
@@ -552,6 +554,11 @@ const LiveVoiceMode = ({
   const [composerDockHeight, setComposerDockHeight] = useState(
     () => rememberedChrome?.collapsedDockHeight ?? 120
   );
+  // The voice-learning strip sits directly above the composer dock. The
+  // caption dock is anchored to the same edge and is painted later, so without
+  // this height the captions cover the strip and take its clicks.
+  const [voiceNoticeElement, setVoiceNoticeElement] = useState(null);
+  const [voiceNoticeHeight, setVoiceNoticeHeight] = useState(0);
   const [portraitComposerReserve, setPortraitComposerReserve] = useState(
     () => rememberedChrome?.collapsedDockHeight ?? 72
   );
@@ -895,6 +902,20 @@ const LiveVoiceMode = ({
     observer.observe(dock);
     return () => observer.disconnect();
   }, []);
+
+  useLayoutEffect(() => {
+    if (!voiceNoticeElement || typeof ResizeObserver === 'undefined') {
+      setVoiceNoticeHeight(0);
+      return undefined;
+    }
+    const update = () => {
+      setVoiceNoticeHeight(voiceNoticeElement.getBoundingClientRect().height);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(voiceNoticeElement);
+    return () => observer.disconnect();
+  }, [voiceNoticeElement]);
 
   useLayoutEffect(() => {
     const floor = collapsedDockFloorRef.current;
@@ -2277,6 +2298,12 @@ const LiveVoiceMode = ({
     ? stageFlash
     : null;
 
+  // Captions and cards start above the voice-learning strip whenever the strip
+  // is showing; a strip that renders nothing measures 0 and reserves nothing.
+  const captionDockBottom =
+    composerDockHeight +
+    (voiceNoticeHeight > 0 ? voiceNoticeHeight + VOICE_NOTICE_GAP : 0);
+
   return createPortal(
     // `--app-rail-width` is the collapsed icon rail; `z-30` sits above the
     // page (z-10) and under the sidebar (rail 40, panel 50).
@@ -2489,7 +2516,7 @@ const LiveVoiceMode = ({
         <div
           data-voice-caption-dock
           className={`${hasVoiceCards ? CARD_DOCK_CLASSES : CAPTION_DOCK_CLASSES} z-20`}
-          style={{ bottom: composerDockHeight }}
+          style={{ bottom: captionDockBottom }}
         >
           <div className={CAPTION_COLUMN_CLASSES}>
             {openAvatarStageFlash && (
@@ -2555,8 +2582,9 @@ const LiveVoiceMode = ({
           changing. A voice already built says nothing — it just speaks. */}
       {isPersonalAvatar && !readerIsAnonymous && (
         <div
-          className="pointer-events-none absolute inset-x-0 z-20 px-4"
-          style={{ bottom: composerDockHeight + 12 }}
+          ref={setVoiceNoticeElement}
+          className="pointer-events-none absolute inset-x-0 z-[21] px-4"
+          style={{ bottom: composerDockHeight + VOICE_NOTICE_GAP }}
         >
           <VoiceCaptureNotice
             assistantId={assistantId}
@@ -2580,7 +2608,7 @@ const LiveVoiceMode = ({
           className={`${hasVoiceCards ? CARD_DOCK_CLASSES : CAPTION_DOCK_CLASSES} ${
             editingKey ? 'z-40' : 'z-20'
           }`}
-          style={{ bottom: composerDockHeight }}
+          style={{ bottom: captionDockBottom }}
         >
           <div className={CAPTION_COLUMN_CLASSES}>
             {visibleExchange.map((message) => {

@@ -378,9 +378,7 @@ const AvatarDocumentRow = ({
   // preview the same way a YouTube row opens its player: the thumbnail, or
   // the row itself, toggles it.
   const canOpenPreview =
-    Boolean(youTubeVideoId) ||
-    isGeneratedMedia ||
-    Boolean(expandableStillUrl);
+    Boolean(youTubeVideoId) || isGeneratedMedia || Boolean(expandableStillUrl);
   const displayLabel = sourceUrl
     ? summarizeUrlForDisplay(sourceUrl)
     : documentEntry.label;
@@ -482,9 +480,7 @@ const AvatarDocumentRow = ({
           aria-expanded={isPlayerOpen}
           aria-controls={isPlayerOpen ? previewRegionId : undefined}
           aria-label={
-            isPlayerOpen
-              ? 'Close this preview'
-              : 'Preview the reference image'
+            isPlayerOpen ? 'Close this preview' : 'Preview the reference image'
           }
           className="group relative shrink-0 w-16 h-16 rounded-md overflow-hidden border border-white/10 bg-black/30"
         >
@@ -676,7 +672,7 @@ const AvatarDocumentRow = ({
           {canBecomeVoiceReference && (
             <button
               onClick={() => onSetVoiceReference(documentEntry)}
-              title="Cut this avatar's reference clip from this upload"
+              title="Use this upload in the voice model"
               aria-label="Make this upload the reference audio"
               className="text-emerald-300/80 hover:text-emerald-200 transition-colors"
             >
@@ -727,7 +723,9 @@ const AvatarDocumentRow = ({
           <ImageViewport
             className="w-full max-w-sm mx-auto h-80 rounded-lg border border-white/10 bg-black"
             label={
-              referenceImageThumbnail ? 'Original reference image' : displayLabel
+              referenceImageThumbnail
+                ? 'Original reference image'
+                : displayLabel
             }
             resetKey={expandableStillUrl}
           >
