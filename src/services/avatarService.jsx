@@ -1236,6 +1236,29 @@ export const cancelResearchJob = async (jobId) => {
 };
 
 /**
+ * The research jobs of one avatar that are still running, newest first.
+ * GET /avatar/{assistant_id}/research_jobs
+ *
+ * The browser remembers only a research job the browser started. A research
+ * job started through the API, on another device, or in another browser is
+ * found here, so the research panel can follow the progress of that job.
+ *
+ * @param {string} assistantId The avatar.
+ * @param {Object} [options]
+ * @param {boolean} [options.includeFinished] Also return recently finished jobs.
+ * @returns {Promise<Object>} `{assistant_id, count, jobs}`.
+ */
+export const listAvatarResearchJobs = async (
+  assistantId,
+  { includeFinished = false } = {}
+) => {
+  return requestJson(
+    `/avatar/${encodeURIComponent(assistantId)}/research_jobs`,
+    { method: 'GET', query: { include_finished: includeFinished } }
+  );
+};
+
+/**
  * What the research managed to acquire for this avatar, and what it could not.
  * GET /avatar/{assistant_id}/research/bootstrap
  *
