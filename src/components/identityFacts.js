@@ -8,7 +8,10 @@
 // Collapse onto the first row and recount so the list, the chip, and the
 // clickable Context control describe the same set.
 
+// `user` is what the avatar learned about the signed-in person (the "Learned
+// about you" chip in the chat); every other group is about the avatar.
 export const FACT_GROUP_ORDER = [
+  'user',
   'conversation',
   'media',
   'research',

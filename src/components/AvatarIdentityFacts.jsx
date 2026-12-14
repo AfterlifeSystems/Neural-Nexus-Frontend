@@ -1,11 +1,12 @@
 // AvatarIdentityFacts.jsx
 //
 // "What <name> has learned": everything the avatar holds about its OWN
-// identity, read from GET /avatar_identity_facts. Four groups arrive in one
-// list — facts the owner told the avatar in chat, first-person facts
-// extracted from uploads, traits derived by analysis, and episodic memories —
-// each row naming its group so the owner can tell a taught fact from a
-// derived one. The API answers 403 for anyone but the creator, so this card
+// identity, and everything the avatar has learned about the signed-in person,
+// read from GET /avatar_identity_facts. The groups arrive in one list — facts
+// learned about the person ("Learned about you" in the chat), facts the owner
+// told the avatar in chat, first-person facts extracted from uploads, traits
+// derived by analysis, and episodic memories — each row naming its group so
+// the owner can tell a taught fact from a derived one. The API answers 403 for anyone but the creator, so this card
 // is only ever mounted on the owner's settings screen.
 //
 // The owner can forget a fact (DELETE) or rewrite one in place (PUT). Edits
@@ -43,6 +44,15 @@ import { hostnameOf } from './research/researchProgress';
 // How each group is named and coloured. The chip says where the fact came
 // from; the description under a row expands on that in a sentence.
 export const FACT_GROUP_PRESENTATION = {
+  // The facts the avatar learned about the signed-in person. The chip repeats
+  // the words of the chat chip, so a fact announced in a conversation and the
+  // same fact on the settings screen read as one fact.
+  user: {
+    filterLabel: 'About you',
+    chip: 'Learned about you',
+    badgeClassName: 'bg-amber-500/20 text-amber-200 border-amber-400/40',
+    description: 'Learned about you in a conversation',
+  },
   conversation: {
     filterLabel: 'From conversations',
     chip: 'Told in chat',
@@ -463,8 +473,9 @@ const AvatarIdentityFacts = ({ assistantId, avatarName, reloadToken }) => {
           <p className="text-white/50 text-sm mb-4">
             Only you can see this. These are the facts, traits, and memories
             the avatar holds about who it is — taught in chat, read from your
-            uploads, or derived from them. Edit one to correct it, or forget it
-            entirely.
+            uploads, or derived from them — and the facts the avatar has
+            learned about you in your conversations. Edit one to correct it,
+            or forget it entirely.
           </p>
 
           {totalCount > 0 && (
