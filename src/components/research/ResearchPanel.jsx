@@ -25,6 +25,7 @@ import {
 import {
   cancelResearchJob,
   getAvatarConversationStarters,
+  listAvatarResearchJobs,
   listResearchProposals,
   resolveResearchProposals,
   startAvatarDeepResearch,
@@ -149,6 +150,29 @@ const ResearchPanel = ({
         return { assistantId, id: remembered };
       });
     });
+  }, [assistantId]);
+
+  // A research job this browser did not start (started through the API, on
+  // another device, or in another browser) is in no local storage. Ask the
+  // messaging service which research job is running for this avatar, and
+  // remember that job so the progress stream below follows the job.
+  useEffect(() => {
+    if (!assistantId || readRememberedResearchJob(assistantId)) return undefined;
+    let isCurrent = true;
+    listAvatarResearchJobs(assistantId)
+      .then((listing) => {
+        const runningJobId = listing?.jobs?.[0]?.job_id;
+        if (!isCurrent || !runningJobId) return;
+        rememberResearchJob(assistantId, runningJobId);
+      })
+      .catch((listError) => {
+        // A messaging service without the listing still shows a research job
+        // this browser started.
+        console.warn('Listing the research jobs of the avatar failed:', listError);
+      });
+    return () => {
+      isCurrent = false;
+    };
   }, [assistantId]);
 
   // Follow the running job — the one started here, or one still running from
