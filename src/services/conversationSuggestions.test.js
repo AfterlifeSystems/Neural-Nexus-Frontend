@@ -586,3 +586,43 @@ test('the Elf travel guessing game offers hint requests, not Yes', () => {
     false
   );
 });
+
+test('the guessing game is recognised from the chat when the avatar record has no flag', () => {
+  const staleElf = {
+    assistant_id: 'elf-1',
+    name: 'Elf on the Shelf',
+    description: 'A travelling elf.',
+  };
+  const snowy = [
+    { type: 'human', content: 'Give me a hint about where you are!' },
+    {
+      type: 'ai',
+      content:
+        'Snow lies everywhere around me, and the sun barely rises in December. Can you guess where I am?',
+    },
+  ];
+  const expected = [
+    'Can I have a hint?',
+    'Which continent are you on?',
+    'What can you see around you?',
+  ];
+  const flaggedElf = { ...staleElf, elf_travel: { guessing_game_active: true } };
+  assert.deepEqual(localFollowUpSuggestions(snowy, { avatar: staleElf }), expected);
+  assert.deepEqual(localFollowUpSuggestions(snowy, { avatar: flaggedElf }), expected);
+  assert.match(
+    buildSuggestionHarvestPrompt(snowy, { avatar: staleElf }),
+    /guessing game/
+  );
+});
+
+test('a hint chip already sent is not offered again', () => {
+  const chips = localFollowUpSuggestions(
+    [
+      { type: 'human', content: 'Can I have a hint?' },
+      { type: 'ai', content: 'There is stone all around. Can you guess where I am?' },
+    ],
+    { avatar: { name: 'Elf', elf_travel: { guessing_game_active: true } } }
+  );
+  assert.equal(chips.length, 3);
+  assert.equal(chips.includes('Can I have a hint?'), false);
+});
