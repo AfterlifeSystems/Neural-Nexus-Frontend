@@ -401,6 +401,66 @@ export const ELF_TRAVEL_NEXT_HINT_REQUESTS = [
   'Am I getting close?',
 ];
 
+const GUESS_WHERE_I_AM = /\bguess where\b[^.?!]*\bI(?: am|['’]m)\b/i;
+
+/** Hint topics a conversation can already have covered, and the chips they retire. */
+const ELF_TRAVEL_HINT_TOPICS = [
+  {
+    chip: /hot or cold/i,
+    covered:
+      /\b(snow\w*|ic[ey]|freezing|frozen|chilly|cold|hot|warm|humid|tropical|sweltering)\b/i,
+  },
+  { chip: /continent/i, covered: /\bcontinents?\b/i },
+  { chip: /ocean/i, covered: /\b(oceans?|seas?|seaside|coast\w*|beach\w*)\b/i },
+];
+
+/**
+ * Whether this conversation is the Elf travel guessing game.
+ *
+ * The flag on the avatar record decides when it is there. A record read
+ * before the game started carries no flag, so an avatar that has asked the
+ * person to guess where it is counts as playing too.
+ *
+ * @param {Object|null|undefined} avatar The open avatar.
+ * @param {Array} messages The open transcript.
+ * @returns {boolean}
+ */
+export function conversationPlaysElfTravelGame(avatar, messages) {
+  if (avatarPlaysElfTravelGame(avatar)) return true;
+  const flag = avatar?.elf_travel ?? avatar?.metadata?.elf_travel;
+  if (flag?.guessing_game_active === false) return false;
+  return (messages ?? []).some(
+    (message) =>
+      message.type === 'ai' &&
+      !message.isLoading &&
+      GUESS_WHERE_I_AM.test(String(message.content ?? ''))
+  );
+}
+
+/**
+ * Hint chips still worth asking: not sent already, and not about something
+ * the conversation has covered ("Is it hot or cold there?" after "Snow lies
+ * everywhere around me"). Used chips go last so three always remain.
+ */
+function unansweredHintRequests(pool, messages) {
+  const spoken = (messages ?? []).filter(isUsableSuggestionContext);
+  const transcript = spoken.map((message) => String(message.content)).join('\n');
+  const sent = new Set(
+    spoken
+      .filter((message) => message.type !== 'ai')
+      .map((message) => String(message.content).trim().toLowerCase())
+  );
+  const isUsed = (chip) =>
+    sent.has(chip.toLowerCase()) ||
+    ELF_TRAVEL_HINT_TOPICS.some(
+      (topic) => topic.chip.test(chip) && topic.covered.test(transcript)
+    );
+  const fresh = pool.filter((chip) => !isUsed(chip));
+  return fresh.length >= 3
+    ? fresh
+    : [...fresh, ...pool.filter((chip) => isUsed(chip))];
+}
+
 const OPENING_WEBSITE_STARTER = 'Can you share the website?';
 
 /**
@@ -704,7 +764,14 @@ export function localFollowUpSuggestions(
     ? /\?/.test(String(lastAvatar.content))
     : false;
   const pool = lastAvatar
-    ? avatar
+    ? conversationPlaysElfTravelGame(avatar, messages)
+      ? unansweredHintRequests(
+          askedQuestion
+            ? ELF_TRAVEL_HINT_REQUESTS
+            : ELF_TRAVEL_NEXT_HINT_REQUESTS,
+          messages
+        )
+      : avatar
       ? followUpPoolForAvatar(avatar, { askedQuestion })
       : askedQuestion
         ? QUESTION_FOLLOW_UPS
@@ -803,11 +870,12 @@ export function buildSuggestionHarvestPrompt(
   const elfTravelTask =
     'This avatar is playing a guessing game: the person has to work out ' +
     'where in the world the avatar is. Suggest three short messages that ' +
-    'each ask the avatar for a hint about the place, such as the continent, ' +
+    'each ask the avatar for a new hint about the place, one the ' +
+    'conversation has not already given, such as the continent, ' +
     'the weather, what is in view, or what the place is known for. Do not ' +
     'name or guess the place, and do not offer replies that ask for no hint, ' +
     'such as "Yes", "Can you say more about that?" or "What do you recommend?".';
-  const task = avatarPlaysElfTravelGame(avatar)
+  const task = conversationPlaysElfTravelGame(avatar, messages)
     ? elfTravelTask
     : excerpt
     ? (
