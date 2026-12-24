@@ -139,6 +139,9 @@ function galleryAvatarListIdentity(avatar) {
     adult_only: Boolean(avatar?.adult_only ?? metadata.adult_only),
     is_personal: Boolean(metadata.is_personal_avatar_of_creator),
     user_id: metadata.user_id ?? '',
+    // Not drawn on the card, but the chat reads the flag from this list; a
+    // list that differs only here must still replace the one in context.
+    elf_travel: avatar?.elf_travel ?? metadata.elf_travel ?? null,
   };
 }
 

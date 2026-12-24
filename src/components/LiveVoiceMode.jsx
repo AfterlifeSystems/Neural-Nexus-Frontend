@@ -36,9 +36,7 @@ import {
   CameraOff,
   Captions,
   ChevronUp,
-  Loader2,
   MessageSquareText,
-  MonitorUp,
   Paperclip,
   Plus,
   Send,
@@ -2372,14 +2370,18 @@ const LiveVoiceMode = ({
             {isAvatarSpeaking && (
               <div
                 className={`voice-speak-glow absolute inset-0 z-10 pointer-events-none ${
-                  openedPaintedPortraitFrame?.circle ? 'rounded-full' : 'rounded-2xl'
+                  openedPaintedPortraitFrame?.circle
+                    ? 'rounded-full'
+                    : 'rounded-2xl'
                 }`}
                 aria-hidden
               />
             )}
             <div
               className={`relative w-full h-full overflow-hidden bg-transparent ${
-                openedPaintedPortraitFrame?.circle ? 'rounded-full' : 'rounded-2xl'
+                openedPaintedPortraitFrame?.circle
+                  ? 'rounded-full'
+                  : 'rounded-2xl'
               }`}
             >
               {lipSyncClipUrl ||
@@ -2405,8 +2407,7 @@ const LiveVoiceMode = ({
                   }}
                   onPresented={handleStagePresented}
                   mediaClassName={`w-full h-full ${
-                    showGenerated &&
-                    portraitWellIsTall(openedPortraitWellSize)
+                    showGenerated && portraitWellIsTall(openedPortraitWellSize)
                       ? 'object-cover'
                       : 'object-contain'
                   }`}
@@ -2419,7 +2420,9 @@ const LiveVoiceMode = ({
               )}
               <div
                 className={`voice-portrait-frame absolute inset-0 z-[9] pointer-events-none ${
-                  openedPaintedPortraitFrame?.circle ? 'rounded-full' : 'rounded-2xl'
+                  openedPaintedPortraitFrame?.circle
+                    ? 'rounded-full'
+                    : 'rounded-2xl'
                 }`}
                 aria-hidden
               />
@@ -2842,7 +2845,6 @@ const LiveVoiceMode = ({
                     <div className="space-y-1">
                       <div className="flex items-center justify-between gap-3">
                         <TypingDots />
-                        {isGeneratingThis && renderStopButton()}
                       </div>
                       <div className="flex justify-end">
                         <MessageStamp message={message} />

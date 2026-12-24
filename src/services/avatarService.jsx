@@ -343,6 +343,8 @@ export const listAvatarDocuments = async (assistantId) => {
           // The upload's image was kept, so selectAvatarReferenceImage can make
           // the upload the portrait without the image being uploaded again.
           isPortraitSelectable: documentEntry.portrait_selectable === true,
+          // Names the kept image for fetchPortraitCandidateImage.
+          portraitCandidateId: documentEntry.portrait_candidate_id ?? null,
           // Generated stills, idle loops and lip-sync clips parked under this
           // earlier portrait; choosing the portrait again brings them back.
           parkedGeneratedMedia: Number(documentEntry.parked_generated_media ?? 0),
@@ -364,6 +366,28 @@ export const listAvatarDocuments = async (assistantId) => {
     }))
   );
 };
+
+/**
+ * The picture of one kept image, for its row in Avatar Settings.
+ * GET /avatar_portrait_candidate_image (creator-only)
+ *
+ * @param {string} assistantId The avatar.
+ * @param {string} portraitCandidateId From listAvatarDocuments.
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<Blob>}
+ */
+export const fetchPortraitCandidateImage = (
+  assistantId,
+  portraitCandidateId,
+  signal
+) =>
+  requestBinary('/avatar_portrait_candidate_image', {
+    query: {
+      assistant_id: assistantId,
+      portrait_candidate_id: portraitCandidateId,
+    },
+    signal,
+  });
 
 /**
  * Make an image the owner already uploaded the avatar's portrait.
@@ -1164,6 +1188,30 @@ export const getAvatarConversationStarters = async (assistantId) => {
     `/avatar/${encodeURIComponent(assistantId)}/conversation_starters`
   );
   return response?.conversation_starters ?? null;
+};
+
+/**
+ * Ask for the opening question of the Elf travel guessing game.
+ * POST /avatar/{assistant_id}/elf_travel_opening
+ *
+ * The messaging service answers the question once per visitor per day, and
+ * only for the avatar that plays the game during December; every other call
+ * answers null. No avatar turn is paid.
+ *
+ * @param {string} assistantId The avatar.
+ * @param {Object} [options]
+ * @param {boolean} [options.asAnonymousIdentity] Call without the stored credential.
+ * @returns {Promise<string|null>} The opening question, or null.
+ */
+export const claimElfTravelOpening = async (
+  assistantId,
+  { asAnonymousIdentity = false } = {}
+) => {
+  const response = await requestJson(
+    `/avatar/${encodeURIComponent(assistantId)}/elf_travel_opening`,
+    { method: 'POST', body: {}, asAnonymousIdentity }
+  );
+  return response?.opening_message ?? null;
 };
 
 /**

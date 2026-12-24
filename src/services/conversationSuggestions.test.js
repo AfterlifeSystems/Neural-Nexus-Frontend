@@ -4,6 +4,8 @@ import {
   OPENING_SUGGESTION_STORAGE_KEY,
   SUGGESTION_PROMPT_MARKER,
   buildSuggestionHarvestPrompt,
+  ELF_TRAVEL_HINT_REQUESTS,
+  ELF_TRAVEL_NEXT_HINT_REQUESTS,
   cachedOpeningSuggestions,
   conversationExcerptForSuggestions,
   isConversationSuggestionList,
@@ -533,4 +535,94 @@ test('a harvest reply wrapped in a sentence still yields the list', () => {
     ['That means a lot', 'I start Monday', 'I wanted you to hear it first']
   );
   assert.deepEqual(parseHarvestedSuggestions('no list here'), []);
+});
+
+test('the Elf travel guessing game offers hint requests, not Yes', () => {
+  const elf = {
+    assistant_id: 'elf-1',
+    name: 'Elf on the Shelf',
+    description: 'A travelling elf.',
+    elf_travel: { guessing_game_active: true },
+  };
+  const opening = [
+    { type: 'ai', content: 'Can you guess where in the world I am?' },
+  ];
+  const chips = localFollowUpSuggestions(opening, { avatar: elf });
+  assert.deepEqual(chips, ELF_TRAVEL_HINT_REQUESTS.slice(0, 3));
+  for (const banned of [
+    'Yes',
+    'Can you say more about that?',
+    'What do you recommend?',
+  ]) {
+    assert.equal(chips.includes(banned), false);
+  }
+  const rerolled = localFollowUpSuggestions(opening, {
+    avatar: elf,
+    exclude: chips,
+  });
+  assert.equal(rerolled.every((chip) => ELF_TRAVEL_HINT_REQUESTS.includes(chip)), true);
+  assert.equal(rerolled.some((chip) => chips.includes(chip)), false);
+
+  const afterHint = [
+    ...opening,
+    { type: 'human', content: 'Can I have a hint?' },
+    { type: 'ai', content: 'It is very sandy here.' },
+  ];
+  assert.deepEqual(
+    localFollowUpSuggestions(afterHint, { avatar: elf }),
+    ELF_TRAVEL_NEXT_HINT_REQUESTS.slice(0, 3)
+  );
+  assert.deepEqual(
+    localFollowUpSuggestions([], { avatar: elf }),
+    ELF_TRAVEL_HINT_REQUESTS.slice(0, 3)
+  );
+  assert.match(buildSuggestionHarvestPrompt(opening, { avatar: elf }), /hint/);
+
+  const gameOver = { ...elf, elf_travel: { guessing_game_active: false } };
+  assert.equal(
+    localFollowUpSuggestions(opening, { avatar: gameOver }).some((chip) =>
+      ELF_TRAVEL_HINT_REQUESTS.includes(chip)
+    ),
+    false
+  );
+});
+
+test('the guessing game is recognised from the chat when the avatar record has no flag', () => {
+  const staleElf = {
+    assistant_id: 'elf-1',
+    name: 'Elf on the Shelf',
+    description: 'A travelling elf.',
+  };
+  const snowy = [
+    { type: 'human', content: 'Give me a hint about where you are!' },
+    {
+      type: 'ai',
+      content:
+        'Snow lies everywhere around me, and the sun barely rises in December. Can you guess where I am?',
+    },
+  ];
+  const expected = [
+    'Can I have a hint?',
+    'Which continent are you on?',
+    'What can you see around you?',
+  ];
+  const flaggedElf = { ...staleElf, elf_travel: { guessing_game_active: true } };
+  assert.deepEqual(localFollowUpSuggestions(snowy, { avatar: staleElf }), expected);
+  assert.deepEqual(localFollowUpSuggestions(snowy, { avatar: flaggedElf }), expected);
+  assert.match(
+    buildSuggestionHarvestPrompt(snowy, { avatar: staleElf }),
+    /guessing game/
+  );
+});
+
+test('a hint chip already sent is not offered again', () => {
+  const chips = localFollowUpSuggestions(
+    [
+      { type: 'human', content: 'Can I have a hint?' },
+      { type: 'ai', content: 'There is stone all around. Can you guess where I am?' },
+    ],
+    { avatar: { name: 'Elf', elf_travel: { guessing_game_active: true } } }
+  );
+  assert.equal(chips.length, 3);
+  assert.equal(chips.includes('Can I have a hint?'), false);
 });
