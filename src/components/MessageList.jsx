@@ -418,21 +418,18 @@ const MessageList = ({
                 setEditingKey(messageKey);
                 setEditDraft(humanScriptText);
               }}
-              onRetry={(key) =>
-                resendFromUserMessage?.(key, humanScriptText)
-              }
+              onRetry={(key) => resendFromUserMessage?.(key, humanScriptText)}
             />
           );
 
           return (
             <React.Fragment key={messageKey}>
-              {speakerRows
-                ? (
-                  <div
-                    data-message-key={messageKey}
-                    className="flex flex-col gap-2 items-end self-end max-w-[85%] min-w-0 w-full"
-                  >
-                    {speakerRows.map((row, index) => {
+              {speakerRows ? (
+                <div
+                  data-message-key={messageKey}
+                  className="flex flex-col gap-2 items-end self-end max-w-[85%] min-w-0 w-full"
+                >
+                  {speakerRows.map((row, index) => {
                     const isLast = index === speakerRows.length - 1;
                     const isGuest = row.role === SPEAKER_ROLE_OTHER;
                     return (
@@ -452,7 +449,9 @@ const MessageList = ({
                         )}
                         <div
                           className={`p-2 rounded-lg min-w-0 break-words [overflow-wrap:anywhere] bg-neutral-900 border text-neutral-200 ${
-                            isGuest && row.identity?.fill ? '' : 'border-white/10'
+                            isGuest && row.identity?.fill
+                              ? ''
+                              : 'border-white/10'
                           } ${isUserSpeaking && !isGuest ? userSpeakingBubble.className : ''}`}
                           style={
                             isGuest
@@ -477,144 +476,147 @@ const MessageList = ({
                       </div>
                     );
                   })}
-                  </div>
-                )
-                : (
-              <div
-                data-message-key={messageKey}
-                className={`flex items-end gap-2 max-w-[85%] min-w-0 ${
-                  isFromUser ? 'self-end flex-row-reverse' : 'self-start'
-                } ${charts.length > 0 ? 'w-full' : ''}`}
-              >
-                {(isFromUser || isFromAvatar) && (
-                  <MessageAuthorIcon
-                    portrait={isFromUser ? readerPortrait : avatarPortrait}
-                    name={isFromUser ? 'You' : (avatarName ?? 'Avatar')}
-                    emotion={isFromAvatar ? msg.sentiment?.base_emotion : null}
-                    emotionMedia={isFromAvatar ? emotionMedia : null}
-                    showGenerated={showGenerated}
-                    isSpeaking={isFromUser ? isUserSpeaking : isSpeakingThis}
-                    assistantId={
-                      isFromUser ? personalAssistantId : resolvedAssistantId
-                    }
-                    onClick={
-                      isFromAvatar && typeof onAvatarPortraitClick === 'function'
-                        ? onAvatarPortraitClick
-                        : undefined
-                    }
-                  />
-                )}
+                </div>
+              ) : (
                 <div
-                  className={`p-2 rounded-lg min-w-0 break-words [overflow-wrap:anywhere] transition-all duration-150 ${
-                    charts.length > 0 ? 'w-full flex-grow' : ''
-                  } ${
-                    isFromUser
-                      ? `bg-neutral-900 border border-white/10 text-neutral-200 ${userSpeakingBubble.className}`
-                      : isFromAvatar
-                        ? `bg-black/60 border border-white/10 text-neutral-200 ${
-                            isSpeakingThis ? SPEAKING_BUBBLE_HIGHLIGHT : ''
-                          }`
-                        : 'bg-black/60 border border-white/10 italic text-neutral-400'
-                  }`}
-                  style={isFromUser ? userSpeakingBubble.style : undefined}
+                  data-message-key={messageKey}
+                  className={`flex items-end gap-2 max-w-[85%] min-w-0 ${
+                    isFromUser ? 'self-end flex-row-reverse' : 'self-start'
+                  } ${charts.length > 0 ? 'w-full' : ''}`}
                 >
-                  {isFromAvatar && <LearnedFactsBadge message={msg} />}
-                  {isLoading ? (
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex space-x-1">
-                          <div
-                            className="w-2 h-2 bg-white rounded-full animate-bounce"
-                            style={{ animationDelay: '0ms' }}
-                          />
-                          <div
-                            className="w-2 h-2 bg-white rounded-full animate-bounce"
-                            style={{ animationDelay: '150ms' }}
-                          />
-                          <div
-                            className="w-2 h-2 bg-white rounded-full animate-bounce"
-                            style={{ animationDelay: '300ms' }}
-                          />
-                        </div>
-                        {isGeneratingThisReply}
-                        /* && renderStopReplyButton() */                        
-                      </div>
-                      <div className="flex justify-end">
-                        <MessageStamp message={msg} />
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      {noticedAmbiently && (
-                        <div className="mb-1 text-[11px] uppercase tracking-wide text-amber-300/80">
-                          Noticed on your webcam or screen
-                        </div>
-                      )}
-                      {actedOnRequest && (
-                        <div className="mb-1 text-[11px] uppercase tracking-wide text-sky-300/80">
-                          Done at your request
-                        </div>
-                      )}
-                      {isFromUser && editingKey === messageKey ? (
-                        <MessageEditor
-                          value={editDraft}
-                          onChange={setEditDraft}
-                          pendingSendCount={pendingSendCount}
-                          onAccept={() => {
-                            const words = String(editDraft ?? '').trim();
-                            if (!words) return;
-                            resendFromUserMessage?.(messageKey, words);
-                            setEditingKey(null);
-                          }}
-                          onCancel={() => setEditingKey(null)}
-                        />
-                      ) : (
-                        bubbleText && (
-                          <div className="whitespace-pre-wrap">
-                            <LinkifiedText text={bubbleText} />
+                  {(isFromUser || isFromAvatar) && (
+                    <MessageAuthorIcon
+                      portrait={isFromUser ? readerPortrait : avatarPortrait}
+                      name={isFromUser ? 'You' : (avatarName ?? 'Avatar')}
+                      emotion={
+                        isFromAvatar ? msg.sentiment?.base_emotion : null
+                      }
+                      emotionMedia={isFromAvatar ? emotionMedia : null}
+                      showGenerated={showGenerated}
+                      isSpeaking={isFromUser ? isUserSpeaking : isSpeakingThis}
+                      assistantId={
+                        isFromUser ? personalAssistantId : resolvedAssistantId
+                      }
+                      onClick={
+                        isFromAvatar &&
+                        typeof onAvatarPortraitClick === 'function'
+                          ? onAvatarPortraitClick
+                          : undefined
+                      }
+                    />
+                  )}
+                  <div
+                    className={`p-2 rounded-lg min-w-0 break-words [overflow-wrap:anywhere] transition-all duration-150 ${
+                      charts.length > 0 ? 'w-full flex-grow' : ''
+                    } ${
+                      isFromUser
+                        ? `bg-neutral-900 border border-white/10 text-neutral-200 ${userSpeakingBubble.className}`
+                        : isFromAvatar
+                          ? `bg-black/60 border border-white/10 text-neutral-200 ${
+                              isSpeakingThis ? SPEAKING_BUBBLE_HIGHLIGHT : ''
+                            }`
+                          : 'bg-black/60 border border-white/10 italic text-neutral-400'
+                    }`}
+                    style={isFromUser ? userSpeakingBubble.style : undefined}
+                  >
+                    {isFromAvatar && <LearnedFactsBadge message={msg} />}
+                    {isLoading ? (
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex space-x-1">
+                            <div
+                              className="w-2 h-2 bg-white rounded-full animate-bounce"
+                              style={{ animationDelay: '0ms' }}
+                            />
+                            <div
+                              className="w-2 h-2 bg-white rounded-full animate-bounce"
+                              style={{ animationDelay: '150ms' }}
+                            />
+                            <div
+                              className="w-2 h-2 bg-white rounded-full animate-bounce"
+                              style={{ animationDelay: '300ms' }}
+                            />
                           </div>
-                        )
-                      )}
-
-                      {isFromAvatar && msg.stopped && (
-                        <div className="mt-1 text-[11px] uppercase tracking-wide text-neutral-500">
-                          Stopped
+                          {isGeneratingThisReply}
+                          /* && renderStopReplyButton() */
                         </div>
-                      )}
-
-                      {isGeneratingThisReply && (
+                        <div className="flex justify-end">
+                          <MessageStamp message={msg} />
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        {noticedAmbiently && (
+                          <div className="mb-1 text-[11px] uppercase tracking-wide text-amber-300/80">
+                            Noticed on your webcam or screen
+                          </div>
+                        )}
+                        {actedOnRequest && (
+                          <div className="mb-1 text-[11px] uppercase tracking-wide text-sky-300/80">
+                            Done at your request
+                          </div>
+                        )}
+                        {isFromUser && editingKey === messageKey ? (
+                          <MessageEditor
+                            value={editDraft}
+                            onChange={setEditDraft}
+                            pendingSendCount={pendingSendCount}
+                            onAccept={() => {
+                              const words = String(editDraft ?? '').trim();
+                              if (!words) return;
+                              resendFromUserMessage?.(messageKey, words);
+                              setEditingKey(null);
+                            }}
+                            onCancel={() => setEditingKey(null)}
+                          />
+                        ) : (
+                          bubbleText && (
+                            <div className="whitespace-pre-wrap">
+                              <LinkifiedText text={bubbleText} />
+                            </div>
+                          )
+                        )}
+                        {isFromAvatar && msg.stopped && (
+                          <div className="mt-1 text-[11px] uppercase tracking-wide text-neutral-500">
+                            Stopped
+                          </div>
+                        )}
+                        {isGeneratingThisReply}
+                        {/* && ( */}
                         // <div className="mt-2">{renderStopReplyButton()}</div>
-                      )}
-
-                      {/* The plot and report an analysis turn produced. The
+                        // )
+                        {/* The plot and report an analysis turn produced. The
                           model's own attachment link to them is stripped from
                           the text above because a browser cannot fetch it;
                           this is where the files actually appear. */}
-                      {/* The charts an analytics turn drew, interactive;
+                        {/* The charts an analytics turn drew, interactive;
                           the PNG of each is left out of the file list
                           below and offered from the chart instead. */}
-                      {charts.map((chart, index) => (
-                        <ChartCard
-                          key={chart.chart_id ?? `${messageKey}-chart-${index}`}
-                          chart={chart}
-                          pngArtifact={pngArtifactFor(chart, createdArtifacts)}
-                        />
-                      ))}
-                      {isFromAvatar && (
-                        <CreatedArtifacts
-                          artifacts={createdArtifacts}
-                          hiddenNames={artifactNamesRenderedByCharts(charts)}
-                        />
-                      )}
-
-                      <MessageMedia media={msg.media} />
-
-                      {messageActionBar}
-                    </>
-                  )}
+                        {charts.map((chart, index) => (
+                          <ChartCard
+                            key={
+                              chart.chart_id ?? `${messageKey}-chart-${index}`
+                            }
+                            chart={chart}
+                            pngArtifact={pngArtifactFor(
+                              chart,
+                              createdArtifacts
+                            )}
+                          />
+                        ))}
+                        {isFromAvatar && (
+                          <CreatedArtifacts
+                            artifacts={createdArtifacts}
+                            hiddenNames={artifactNamesRenderedByCharts(charts)}
+                          />
+                        )}
+                        <MessageMedia media={msg.media} />
+                        {messageActionBar}
+                      </>
+                    )}
+                  </div>
                 </div>
-              </div>
-                )}
+              )}
               {/* The connect cards a reply carries — the record of an
                   account added during the turn, or the card a paused turn
                   is waiting on — under the words, not inside the bubble. */}
