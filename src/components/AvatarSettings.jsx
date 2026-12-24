@@ -2182,6 +2182,7 @@ const AvatarSettings = ({ avatarId, onPortraitChanged }) => {
                   visibleAvatarDocuments.map((documentEntry) => (
                     <AvatarDocumentRow
                       key={documentEntry.assetId ?? documentEntry.label}
+                      assistantId={assistantId}
                       documentEntry={documentEntry}
                       portraitDataUri={avatarIcon}
                       onDelete={handleDeleteDocument}
