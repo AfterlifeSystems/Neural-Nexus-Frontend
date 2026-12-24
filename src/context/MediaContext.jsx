@@ -79,6 +79,7 @@ import {
   buildAmbientActionRequest,
   buildAmbientMessageRequest,
   buildSpokenTurnRequest,
+  claimElfTravelOpening,
   deleteConversationThread,
   fetchAvatarPreferences,
   getAvatarConversationStarters,
@@ -159,6 +160,11 @@ import {
   rememberOpeningSuggestions,
 } from '../services/conversationSuggestions';
 import { stripMinecraftBodyLeak } from '../services/stripMinecraftBodyLeak';
+import {
+  avatarPlaysElfTravelGame,
+  buildElfTravelOpeningBubble,
+  elfTravelOpeningClaimKey,
+} from '../services/elfTravelOpening';
 import {
   rememberStandardConversationStarters,
   resolveStandardConversationStarters,
@@ -598,6 +604,39 @@ export const MediaProvider = ({ children }) => {
   const standardStartersFetchRef = useRef(new Map());
 
   const currentAssistantId = resolveAssistantId(activeAvatar);
+
+  // Elf travel: the avatar that plays the December guessing game opens a new,
+  // empty conversation with "Can you guess where in the world I am?". The
+  // messaging service answers the question once per visitor per day and null
+  // every other time, so the browser only asks and paints. The claim is made
+  // only on the explicit new-conversation marker: while an avatar's history
+  // is still loading the conversation is null, and a claim made then would be
+  // spent on a bubble the loaded history replaces.
+  const elfTravelOpeningClaimsRef = useRef(new Set());
+  const conversationIsEmpty = messages.length === 0;
+  useEffect(() => {
+    if (!currentAssistantId || !avatarPlaysElfTravelGame(activeAvatar)) return;
+    if (activeConversation !== NEW_CONVERSATION_ID || !conversationIsEmpty) return;
+    const claimKey = elfTravelOpeningClaimKey(currentAssistantId);
+    if (elfTravelOpeningClaimsRef.current.has(claimKey)) return;
+    elfTravelOpeningClaimsRef.current.add(claimKey);
+    claimElfTravelOpening(currentAssistantId, {
+      asAnonymousIdentity: isSharedAvatarChatPath(),
+    })
+      .then((openingMessage) => {
+        const openingBubble = buildElfTravelOpeningBubble(openingMessage);
+        if (!openingBubble) return;
+        // Painted only into a conversation that is still empty: a person who
+        // typed before the answer arrived keeps the transcript as typed, and
+        // the messaging service still writes the question to the new thread.
+        setMessages((previousMessages) =>
+          previousMessages.length === 0 ? [openingBubble] : previousMessages
+        );
+      })
+      .catch((claimError) => {
+        console.debug('Elf travel opening unavailable:', claimError);
+      });
+  }, [currentAssistantId, activeAvatar, activeConversation, conversationIsEmpty]);
   const workspaceAssistantIdRef = useRef(currentAssistantId);
   if (workspaceAssistantIdRef.current !== currentAssistantId) {
     const leavingAssistantId = workspaceAssistantIdRef.current;

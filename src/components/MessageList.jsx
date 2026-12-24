@@ -536,7 +536,8 @@ const MessageList = ({
                             style={{ animationDelay: '300ms' }}
                           />
                         </div>
-                        {isGeneratingThisReply && renderStopReplyButton()}
+                        {isGeneratingThisReply}
+                        /* && renderStopReplyButton() */                        
                       </div>
                       <div className="flex justify-end">
                         <MessageStamp message={msg} />
@@ -582,7 +583,7 @@ const MessageList = ({
                       )}
 
                       {isGeneratingThisReply && (
-                        <div className="mt-2">{renderStopReplyButton()}</div>
+                        // <div className="mt-2">{renderStopReplyButton()}</div>
                       )}
 
                       {/* The plot and report an analysis turn produced. The

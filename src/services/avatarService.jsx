@@ -1167,6 +1167,30 @@ export const getAvatarConversationStarters = async (assistantId) => {
 };
 
 /**
+ * Ask for the opening question of the Elf travel guessing game.
+ * POST /avatar/{assistant_id}/elf_travel_opening
+ *
+ * The messaging service answers the question once per visitor per day, and
+ * only for the avatar that plays the game during December; every other call
+ * answers null. No avatar turn is paid.
+ *
+ * @param {string} assistantId The avatar.
+ * @param {Object} [options]
+ * @param {boolean} [options.asAnonymousIdentity] Call without the stored credential.
+ * @returns {Promise<string|null>} The opening question, or null.
+ */
+export const claimElfTravelOpening = async (
+  assistantId,
+  { asAnonymousIdentity = false } = {}
+) => {
+  const response = await requestJson(
+    `/avatar/${encodeURIComponent(assistantId)}/elf_travel_opening`,
+    { method: 'POST', body: {}, asAnonymousIdentity }
+  );
+  return response?.opening_message ?? null;
+};
+
+/**
  * Ask the messaging service to write a fresh standard set now (creator-only).
  * POST /avatar/{assistant_id}/conversation_starters
  *
