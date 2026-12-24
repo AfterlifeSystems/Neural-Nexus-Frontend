@@ -8,6 +8,7 @@
 
 import { avatarDescriptionOf } from './avatarMapMark.js';
 import { organizationLinksFromAvatar } from './organizationLinks.js';
+import { avatarPlaysElfTravelGame } from './elfTravelOpening.js';
 
 /** Prefix of the hidden turn that asks the avatar for follow-up suggestions. */
 export const SUGGESTION_PROMPT_MARKER =
@@ -375,6 +376,31 @@ export const GENERAL_NAMED_OPENING_STARTERS = [
   'I have a question about what you do',
 ];
 
+/**
+ * Chips for the Elf travel guessing game ("Can you guess where in the world
+ * I am?"). Every chip asks for a hint: "Yes" or "What do you recommend?"
+ * answers that question with nothing the visitor can guess from.
+ */
+export const ELF_TRAVEL_HINT_REQUESTS = [
+  'Can I have a hint?',
+  'Which continent are you on?',
+  'Is it hot or cold there?',
+  'What can you see around you?',
+  'Is it near the ocean?',
+  'What is this place famous for?',
+  'How old is this place?',
+];
+
+export const ELF_TRAVEL_NEXT_HINT_REQUESTS = [
+  'Give me another hint',
+  'Which continent are you on?',
+  'What can you see around you?',
+  'Is it hot or cold there?',
+  'What is this place famous for?',
+  'Is it near the ocean?',
+  'Am I getting close?',
+];
+
 const OPENING_WEBSITE_STARTER = 'Can you share the website?';
 
 /**
@@ -386,9 +412,11 @@ const OPENING_WEBSITE_STARTER = 'Can you share the website?';
  * harvest replaces it.
  *
  * @param {Object|null|undefined} avatar The open avatar.
- * @returns {'recruiter'|'restaurant'|'pastor'|'foundation'|'loved_one'|'general'}
+ * @returns {'elf_travel'|'recruiter'|'restaurant'|'pastor'|'foundation'|'loved_one'|'general'}
  */
 export function openingIdentityLean(avatar) {
+  // The guessing game outranks whatever the description happens to mention.
+  if (avatarPlaysElfTravelGame(avatar)) return 'elf_travel';
   const { name, description } = avatarIdentityForSuggestions(avatar);
   const haystack = `${name} ${description}`.toLowerCase();
   if (
@@ -425,6 +453,8 @@ export function openingIdentityLean(avatar) {
 
 function openingPoolForLean(lean, avatar) {
   switch (lean) {
+    case 'elf_travel':
+      return ELF_TRAVEL_HINT_REQUESTS;
     case 'recruiter':
       return RECRUITER_OPENING_STARTERS;
     case 'restaurant':
@@ -470,6 +500,7 @@ export function generalOpeningStartersForAvatar(avatar) {
  * @returns {string[]}
  */
 export function openingStartersForAvatar(avatar) {
+  if (avatarPlaysElfTravelGame(avatar)) return [...ELF_TRAVEL_HINT_REQUESTS];
   const { name, description } = avatarIdentityForSuggestions(avatar);
   if (!name && !description) return OPENING_STARTERS;
 
@@ -628,6 +659,10 @@ export function followUpPoolForAvatar(
 ) {
   const lean = openingIdentityLean(avatar);
   switch (lean) {
+    case 'elf_travel':
+      return askedQuestion
+        ? ELF_TRAVEL_HINT_REQUESTS
+        : ELF_TRAVEL_NEXT_HINT_REQUESTS;
     case 'recruiter':
       return askedQuestion
         ? RECRUITER_QUESTION_FOLLOW_UPS
@@ -765,7 +800,16 @@ export function buildSuggestionHarvestPrompt(
   const identityBlock = identityLines
     ? `\n\nThe person is about to talk to this avatar:\n${identityLines}`
     : '';
-  const task = excerpt
+  const elfTravelTask =
+    'This avatar is playing a guessing game: the person has to work out ' +
+    'where in the world the avatar is. Suggest three short messages that ' +
+    'each ask the avatar for a hint about the place, such as the continent, ' +
+    'the weather, what is in view, or what the place is known for. Do not ' +
+    'name or guess the place, and do not offer replies that ask for no hint, ' +
+    'such as "Yes", "Can you say more about that?" or "What do you recommend?".';
+  const task = avatarPlaysElfTravelGame(avatar)
+    ? elfTravelTask
+    : excerpt
     ? (
         'Given this conversation, suggest three short messages the person ' +
         'might send next. Ground each message in the avatar identity and ' +
