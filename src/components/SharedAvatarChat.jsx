@@ -29,6 +29,7 @@ import ProfileBubbleImage from './ProfileBubbleImage';
 import { useAuth } from '../context/AuthContext';
 import { useMedia, NEW_CONVERSATION_ID } from '../context/MediaContext';
 import { listPublicAvatars, getAvatarReferenceImage } from '../services/avatarService';
+import { avatarPlaysElfTravelGame } from '../services/elfTravelOpening';
 import {
   isValidImageUrl,
   resolveAssistantId,
@@ -142,7 +143,11 @@ const SharedAvatarChat = () => {
         // there is what lets this screen reuse the composer, the streaming, and
         // the transcript exactly as the signed-in chat does.
         setActiveAvatar(sharedAvatar);
-        setActiveConversation(NEW_CONVERSATION_ID);
+        // The avatar that greets once a day waits for the check below: a
+        // greeting painted now would be replaced by a reopened earlier chat.
+        if (!avatarPlaysElfTravelGame(sharedAvatar)) {
+          setActiveConversation(NEW_CONVERSATION_ID);
+        }
         setMessages([]);
         setLinkState('ready');
 
@@ -185,7 +190,10 @@ const SharedAvatarChat = () => {
         } finally {
           // Whether earlier chats were found, absent, or unlistable, the
           // question of what belongs on screen is now settled.
-          if (!cancelled) setHasCheckedForEarlierChats(true);
+          if (!cancelled) {
+            setActiveConversation((current) => current ?? NEW_CONVERSATION_ID);
+            setHasCheckedForEarlierChats(true);
+          }
         }
 
         try {

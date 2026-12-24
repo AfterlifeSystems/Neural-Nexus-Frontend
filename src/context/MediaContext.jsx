@@ -164,6 +164,7 @@ import {
   avatarPlaysElfTravelGame,
   buildElfTravelOpeningBubble,
   elfTravelOpeningClaimKey,
+  elfTravelOpeningMayBeClaimed,
 } from '../services/elfTravelOpening';
 import {
   rememberStandardConversationStarters,
@@ -605,18 +606,32 @@ export const MediaProvider = ({ children }) => {
 
   const currentAssistantId = resolveAssistantId(activeAvatar);
 
-  // Elf travel: the avatar that plays the December guessing game opens a new,
-  // empty conversation with "Can you guess where in the world I am?". The
+  // Bumped by every transcript load, and by whatever replaces the transcript
+  // meanwhile, so a slow load never paints over what came after it.
+  const transcriptLoadRef = useRef(0);
+
+  // Elf travel: the avatar that plays the December guessing game greets each
+  // visitor once a day with "Can you guess where in the world I am?", on the
+  // first selection of the avatar or the first new conversation. The
   // messaging service answers the question once per visitor per day and null
-  // every other time, so the browser only asks and paints. The claim is made
-  // only on the explicit new-conversation marker: while an avatar's history
-  // is still loading the conversation is null, and a claim made then would be
-  // spent on a bubble the loaded history replaces.
+  // every other time, so the browser only asks and paints. A visitor whose
+  // earlier conversation was reopened is moved to a new one, because the
+  // messaging service stores the opening at the start of a new thread. The
+  // claim waits until the conversation on screen has loaded: a claim made
+  // earlier would be spent on a bubble the loaded history replaces.
   const elfTravelOpeningClaimsRef = useRef(new Set());
   const conversationIsEmpty = messages.length === 0;
   useEffect(() => {
     if (!currentAssistantId || !avatarPlaysElfTravelGame(activeAvatar)) return;
-    if (activeConversation !== NEW_CONVERSATION_ID || !conversationIsEmpty) return;
+    if (
+      !elfTravelOpeningMayBeClaimed(
+        activeConversation,
+        conversationIsEmpty,
+        NEW_CONVERSATION_ID
+      )
+    ) {
+      return;
+    }
     const claimKey = elfTravelOpeningClaimKey(currentAssistantId);
     if (elfTravelOpeningClaimsRef.current.has(claimKey)) return;
     elfTravelOpeningClaimsRef.current.add(claimKey);
@@ -626,6 +641,18 @@ export const MediaProvider = ({ children }) => {
       .then((openingMessage) => {
         const openingBubble = buildElfTravelOpeningBubble(openingMessage);
         if (!openingBubble) return;
+        // The person has opened another avatar since.
+        if (onScreenAssistantIdRef.current !== currentAssistantId) return;
+        if (activeConversation !== NEW_CONVERSATION_ID) {
+          // A message already sent keeps its conversation on screen; the
+          // messaging service writes the opening to the next new thread.
+          if (activeTurnsRef.current.size > 0) return;
+          transcriptLoadRef.current += 1;
+          setPendingInterrupt(null);
+          setActiveConversation(NEW_CONVERSATION_ID);
+          setMessages([openingBubble]);
+          return;
+        }
         // Painted only into a conversation that is still empty: a person who
         // typed before the answer arrived keeps the transcript as typed, and
         // the messaging service still writes the question to the new thread.
@@ -634,6 +661,8 @@ export const MediaProvider = ({ children }) => {
         );
       })
       .catch((claimError) => {
+        // Not greeted, so the next conversation opened may ask again.
+        elfTravelOpeningClaimsRef.current.delete(claimKey);
         console.debug('Elf travel opening unavailable:', claimError);
       });
   }, [currentAssistantId, activeAvatar, activeConversation, conversationIsEmpty]);
@@ -1068,6 +1097,7 @@ export const MediaProvider = ({ children }) => {
     avatarForMessages,
     threadId
   ) {
+    const thisLoad = (transcriptLoadRef.current += 1);
     if (!threadId) {
       setMessages([]);
       return;
@@ -1084,6 +1114,7 @@ export const MediaProvider = ({ children }) => {
         asAnonymousIdentity: isSharedAvatarChatPath(),
       }
     );
+    if (transcriptLoadRef.current !== thisLoad) return;
     const storedMessages = normalizeThreadMessages(
       messagesResponse?.messages,
       threadId
@@ -1142,6 +1173,7 @@ export const MediaProvider = ({ children }) => {
     // browser's own archive, matched to messages by their order in the thread.
     releaseRestoredAttachmentUrls();
     const archivedAttachments = await loadThreadAttachments(threadId);
+    if (transcriptLoadRef.current !== thisLoad) return;
     let humanMessageOrdinal = -1;
     const restoredMessages = storedMessages.map((storedMessage) => {
       if (storedMessage.type !== 'human') return storedMessage;

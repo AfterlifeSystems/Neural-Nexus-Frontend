@@ -343,6 +343,8 @@ export const listAvatarDocuments = async (assistantId) => {
           // The upload's image was kept, so selectAvatarReferenceImage can make
           // the upload the portrait without the image being uploaded again.
           isPortraitSelectable: documentEntry.portrait_selectable === true,
+          // Names the kept image for fetchPortraitCandidateImage.
+          portraitCandidateId: documentEntry.portrait_candidate_id ?? null,
           // Generated stills, idle loops and lip-sync clips parked under this
           // earlier portrait; choosing the portrait again brings them back.
           parkedGeneratedMedia: Number(documentEntry.parked_generated_media ?? 0),
@@ -364,6 +366,28 @@ export const listAvatarDocuments = async (assistantId) => {
     }))
   );
 };
+
+/**
+ * The picture of one kept image, for its row in Avatar Settings.
+ * GET /avatar_portrait_candidate_image (creator-only)
+ *
+ * @param {string} assistantId The avatar.
+ * @param {string} portraitCandidateId From listAvatarDocuments.
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<Blob>}
+ */
+export const fetchPortraitCandidateImage = (
+  assistantId,
+  portraitCandidateId,
+  signal
+) =>
+  requestBinary('/avatar_portrait_candidate_image', {
+    query: {
+      assistant_id: assistantId,
+      portrait_candidate_id: portraitCandidateId,
+    },
+    signal,
+  });
 
 /**
  * Make an image the owner already uploaded the avatar's portrait.

@@ -29,7 +29,7 @@
 // upload. Deleting one passes the whole row back, because there is no label
 // the document delete endpoint would recognise.
 
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import {
   AudioLines,
   Camera,
@@ -47,6 +47,7 @@ import {
 } from 'lucide-react';
 import LoopingVideo from './ui/LoopingVideo';
 import ImageViewport from './ImageViewport';
+import { fetchPortraitCandidateImage } from '../services/avatarService';
 import { titleCaseEmotion } from '../hooks/emotionMediaRows';
 import { describeDocumentKind, isDirectImageUrl } from './documentKind';
 
@@ -234,9 +235,44 @@ export const summarizeUrlForDisplay = (sourceUrl) => {
 };
 
 /**
+ * An object URL for a kept image, or null while loading, on failure, or when
+ * the row has none. The endpoint needs the session credential, which an
+ * `<img src>` cannot send, so the bytes are fetched here.
+ */
+const useKeptImageUrl = (assistantId, portraitCandidateId) => {
+  const [keptImageUrl, setKeptImageUrl] = useState(null);
+  useEffect(() => {
+    if (!assistantId || !portraitCandidateId) return undefined;
+    const controller = new AbortController();
+    let objectUrl = null;
+    fetchPortraitCandidateImage(
+      assistantId,
+      portraitCandidateId,
+      controller.signal
+    )
+      .then((imageBlob) => {
+        if (controller.signal.aborted) return;
+        objectUrl = URL.createObjectURL(imageBlob);
+        setKeptImageUrl(objectUrl);
+      })
+      .catch((imageError) => {
+        if (controller.signal.aborted) return;
+        console.debug('No preview for the kept image:', imageError);
+      });
+    return () => {
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      setKeptImageUrl(null);
+    };
+  }, [assistantId, portraitCandidateId]);
+  return keptImageUrl;
+};
+
+/**
  * One source document, with whatever preview its kind supports.
  *
  * @param {Object} props
+ * @param {string} props.assistantId The avatar the document belongs to.
  * @param {Object} props.documentEntry An entry from listAvatarDocuments.
  * @param {string|null} props.portraitDataUri The avatar's reference image, already
  *   loaded for the header, reused as the thumbnail of the reference-image row.
@@ -253,6 +289,7 @@ export const summarizeUrlForDisplay = (sourceUrl) => {
  *   document delete endpoint would recognise — the caller deletes by asset id).
  */
 const AvatarDocumentRow = ({
+  assistantId,
   documentEntry,
   portraitDataUri,
   onDelete,
@@ -362,11 +399,15 @@ const AvatarDocumentRow = ({
     : parseDocumentSourceUrl(documentEntry.label);
   const youTubeVideoId = extractYouTubeVideoId(sourceUrl);
   // The portrait is fetched for the avatar as a whole, so the reference-image
-  // row can show it without a second request. Ordinary image uploads are not
-  // retained by the API and therefore have no thumbnail to show.
+  // row can show it without a second request. Any other image the API kept is
+  // fetched for its own row; an image that was not kept has no thumbnail.
+  const keptImageUrl = useKeptImageUrl(
+    assistantId,
+    documentEntry.isReferenceImage ? null : documentEntry.portraitCandidateId
+  );
   const referenceImageThumbnail = documentEntry.isReferenceImage
     ? portraitDataUri
-    : null;
+    : keptImageUrl;
   // A link straight to an image is its own preview: the host still serves the
   // picture the avatar was given.
   const imageLinkUrl =
@@ -480,7 +521,9 @@ const AvatarDocumentRow = ({
           aria-expanded={isPlayerOpen}
           aria-controls={isPlayerOpen ? previewRegionId : undefined}
           aria-label={
-            isPlayerOpen ? 'Close this preview' : 'Preview the reference image'
+            isPlayerOpen
+                ? 'Close this preview'
+                : `Preview ${documentEntry.label}`
           }
           className="group relative shrink-0 w-16 h-16 rounded-md overflow-hidden border border-white/10 bg-black/30"
         >
@@ -723,7 +766,7 @@ const AvatarDocumentRow = ({
           <ImageViewport
             className="w-full max-w-sm mx-auto h-80 rounded-lg border border-white/10 bg-black"
             label={
-              referenceImageThumbnail
+              documentEntry.isReferenceImage
                 ? 'Original reference image'
                 : displayLabel
             }

@@ -1,6 +1,5 @@
 // src/components/MessageList.jsx
 import React, { useEffect } from 'react';
-import { Square } from 'lucide-react';
 import InterruptPanel from './InterruptPanel';
 import ShareRequestPrompt from './ShareRequestPrompt';
 import MessageMedia from './MessageMedia';
@@ -62,7 +61,6 @@ import {
   speakerBubbleRowsOf,
   spokenTurnText,
 } from './speakerScript';
-import { voiceMessageIsGenerating } from './voiceCaptionVisibility';
 import {
   createdArtifactsOf,
   speakableReplyText,
@@ -91,31 +89,12 @@ const MessageList = ({
     noteNoticeInteraction,
     dismissNotice,
     dismissedNoticeIds,
-    stopAssistantTurn,
-    stoppableTurnCount,
     pendingInterrupt,
   } = useMedia();
-  // The composer's button never becomes Stop — an empty box has to keep
-  // offering voice mode mid-reply — so the reply being generated carries its
-  // own Stop, as the caption does in voice mode. A shared transcript is
-  // read-only and has no turn of its own to end.
-  const replyTurnIsStoppable = !readOnly && (stoppableTurnCount ?? 0) > 0;
   const phoneCallConfirmIsOpen =
     pendingInterrupt?.interrupt?.kind === 'phone_call_confirm' &&
     (!assistantId || pendingInterrupt.assistantId === assistantId);
   const lastMessage = messages[messages.length - 1];
-  const renderStopReplyButton = () => (
-    <button
-      type="button"
-      onClick={() => stopAssistantTurn?.()}
-      title="Stop generating"
-      aria-label="Stop generating"
-      className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white/5 text-white/80 text-xs border border-white/10 hover:text-neutral-100 hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-amber-400/50"
-    >
-      <Square className="w-3 h-3 fill-current" />
-      Stop
-    </button>
-  );
   const { userPortrait, activeAvatar, user } = useAuth();
   const location = useLocation();
   const readerIsAnonymous = isSharedAvatarChatPath(location.pathname);
@@ -330,13 +309,6 @@ const MessageList = ({
             ? chartsOf(msg).filter(chartHasRenderableData)
             : [];
           const createdArtifacts = isFromAvatar ? createdArtifactsOf(msg) : [];
-          // Stop belongs on the reply while its words are still arriving:
-          // the pending bubble, and the row whose tokens are streaming in.
-          // Once the text is done the stream may stay open for analysis,
-          // but there is nothing left to cut short.
-          const isGeneratingThisReply =
-            replyTurnIsStoppable &&
-            voiceMessageIsGenerating(msg, { turnActive: true });
           const speakerRows =
             isFromUser && !isLoading && editingKey !== messageKey
               ? speakerBubbleRowsOf(msg, speakerOptions)
@@ -537,8 +509,6 @@ const MessageList = ({
                               style={{ animationDelay: '300ms' }}
                             />
                           </div>
-                          {isGeneratingThisReply}
-                          /* && renderStopReplyButton() */
                         </div>
                         <div className="flex justify-end">
                           <MessageStamp message={msg} />
@@ -581,10 +551,6 @@ const MessageList = ({
                             Stopped
                           </div>
                         )}
-                        {isGeneratingThisReply}
-                        {/* && ( */}
-                        // <div className="mt-2">{renderStopReplyButton()}</div>
-                        // )
                         {/* The plot and report an analysis turn produced. The
                           model's own attachment link to them is stripped from
                           the text above because a browser cannot fetch it;
